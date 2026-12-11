@@ -38,6 +38,10 @@ def test_demo_ui():
     choose(at,'Group by','Category')
     assert 'Sum' not in next(w for w in at.selectbox if w.label == 'Aggregation').options
     task(at,'Dashboard')
+    task(at,'Overview')
+    task(at,'Excel Studio')
+    choose(at,'Spreadsheet tool','Sort and filter')
+    choose(at,'Spreadsheet tool','Calculated column')
     task(at,'Clean')
     task(at,'Ask Questions')
     task(at,'Export')

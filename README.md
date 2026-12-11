@@ -36,6 +36,18 @@ uv pip install --cache-dir .uv-cache --python .venv\Scripts\python.exe -r requir
 
 ## Workflow
 
+### Guided dashboard and Excel Studio
+
+The interface now opens on **Overview**, with a dark navy/teal theme, record and completeness cards, category charts, numeric histograms and missing-value charts. The empty upload screen offers a three-step walkthrough, and each task includes a first-time-user guide. Charts use the uploaded data; no sample metrics are mixed into your results.
+
+**Excel Studio** demonstrates these spreadsheet skills:
+
+- **Pivot tables:** select row/column fields and count, sum, average or median. Inspect the table and heatmap, then save the result to the exported workbook. Unknown totals remain blank.
+- **Calculated columns:** add, subtract, multiply or divide two numeric fields with a preview and confirmation. Division by zero becomes missing. Changes use the existing cleaning history and undo mechanism.
+- **Sort and filter:** search a column using literal text, choose ascending/descending order and visible columns, then save the table view without modifying source data.
+
+Good next extensions for a portfolio are validated lookup-table joins (XLOOKUP-style), multi-file append with schema checks, conditional-formatting rules and saved report templates. These are suggestions, not implemented features. The redesigned version passes **15 automated tests**; visual appearance has not been manually verified in a browser.
+
 1. Upload CSV/XLSX or select a fictional demo. Select an Excel sheet. Both paths use `activate()` → `load_file()`; there is no special demo calculation logic.
 2. Understand shows rows, types, missing/unique counts and exact duplicates. Original strings are retained. Correct types with a preview and explicitly choose month-first/day-first dates. Assign ID, category, date and measure roles for your schema; analysis controls allow any appropriate column independently.
 3. Go directly to Explore, Clean, Dashboard, Ask Questions or Export. Cleaning is optional. Text-only files support counts, distinct counts, percentages and category charts.

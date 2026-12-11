@@ -11,8 +11,11 @@ from autoanalyst.cleaning import preview, imputation_lab
 from autoanalyst.advanced import retention, rfm, forecast
 from autoanalyst.questions import guided, execute, llm_sql
 from autoanalyst.export import workbook, pdf_report, safe_frame
+from autoanalyst.ui import style, welcome, guide, overview
+from autoanalyst.workbench import pivot, calculated_column
 
 st.set_page_config(page_title='AutoAnalyst', page_icon='📊', layout='wide')
+style()
 st.title('AutoAnalyst')
 st.caption('Your data. Clear calculations. Reproducible answers. • Local by default')
 if 'dataset' not in st.session_state:
@@ -26,6 +29,7 @@ if not uploaded and demo != 'Choose a file':
     filename = demo
     content = (Path(__file__).parent / 'demo_data' / demo).read_bytes()
 if content is None:
+    welcome()
     st.info('Upload a CSV/XLSX file or choose a demo to begin. Cleaning is optional.')
     st.markdown('**1. Understand** your columns → **2. Choose a task** → **3. Verify and export**')
     st.stop()
@@ -38,7 +42,8 @@ except Exception as error:
 prefix = state['signature'][:12]
 df = state['current']
 st.sidebar.caption(f'{filename} • {sheet or "CSV"}')
-task = st.sidebar.radio('Choose a task', ['Understand', 'Explore', 'Clean', 'Dashboard', 'Ask Questions', 'Export'], key=prefix+'task')
+task = st.sidebar.radio('Choose a task', ['Overview', 'Understand', 'Explore', 'Clean', 'Dashboard', 'Excel Studio', 'Ask Questions', 'Export'], key=prefix+'task')
+guide(task)
 if st.sidebar.button('Undo last change', disabled=not state['undo']):
     undo(state)
     st.rerun()
@@ -61,7 +66,62 @@ def show_result(result, definition, group=None):
 
 
 try:
-    if task == 'Understand':
+    if task == 'Overview':
+        overview(df)
+
+    elif task == 'Excel Studio':
+        st.subheader('Excel Studio')
+        st.caption('Build spreadsheet skills on your own data. Every saved result is included in your Excel export.')
+        tool = st.selectbox('Spreadsheet tool', ['Pivot table','Calculated column','Sort and filter'])
+        nums = list(df.select_dtypes('number').columns)
+        if tool == 'Pivot table':
+            if len(df.columns) < 2:
+                st.info('A two-way pivot needs at least two columns.')
+            else:
+                row = st.selectbox('Pivot rows', list(df.columns))
+                column = st.selectbox('Pivot columns', [c for c in df if c != row])
+                operation = st.selectbox('Pivot aggregation', ['Count'] + (['Sum','Average','Median'] if nums else []))
+                measure = st.selectbox('Pivot values', nums) if operation != 'Count' else None
+                result = pivot(df,row,column,measure,operation)
+                definition = f'{operation} of {measure or "rows"}; rows={row}; columns={column}; missing groups included; absent combinations left blank.'
+                st.caption(definition)
+                st.dataframe(result,hide_index=True,width='stretch')
+                if len(result) and len(result.columns) > 1:
+                    st.plotly_chart(px.imshow(result.set_index(row),aspect='auto',color_continuous_scale='Teal',title='Pivot heatmap'),width='stretch')
+                if st.button('Save pivot to export'):
+                    save_result('Pivot table',result,definition)
+                    st.success('Pivot saved. Open Export to download your workbook.')
+        elif tool == 'Calculated column':
+            st.info('Like an Excel formula: combine two numeric columns. Division by zero stays missing. Existing columns are never overwritten.')
+            if not nums:
+                st.info('Convert a measure to Number in Understand to use calculated columns.')
+            else:
+                left = st.selectbox('First numeric column',nums)
+                operation = st.selectbox('Calculation',['Add','Subtract','Multiply','Divide'])
+                right = st.selectbox('Second numeric column',nums)
+                name = st.text_input('New column name','Calculated value')
+                candidate = calculated_column(df,name,left,operation,right)
+                st.caption(f'Formula: {name} = {left} {operation.lower()} {right}')
+                st.dataframe(candidate.head(20),width='stretch')
+                approved = st.checkbox('I reviewed this calculated column')
+                if st.button('Add calculated column',disabled=not approved):
+                    commit(state,candidate,f'Calculated column: {name} = {left} {operation} {right}')
+                    st.success('Column added. Undo is available in the sidebar; choose another tool to continue.')
+        else:
+            search_col = st.selectbox('Search column',list(df.columns))
+            query = st.text_input('Contains text (case insensitive)')
+            order = st.selectbox('Sort by',list(df.columns))
+            descending = st.checkbox('Descending order')
+            visible = st.multiselect('Visible columns',list(df.columns),default=list(df.columns))
+            result = df[df[search_col].astype('string').str.contains(query,case=False,regex=False,na=False)] if query else df
+            result = result.sort_values(order,ascending=not descending,na_position='last')[visible]
+            st.caption(f'{len(result):,} matching rows. This view does not change your source data.')
+            st.dataframe(result,width='stretch',hide_index=True)
+            if st.button('Save table view to export',disabled=not visible):
+                save_result('Spreadsheet view',result,f'Sort {order}; descending={descending}; columns={visible}',{'Search column':search_col,'Contains':query})
+                st.success('Table view saved to Export.')
+
+    elif task == 'Understand':
         a,b,c = st.columns(3)
         a.metric('Rows', len(df)); b.metric('Columns', len(df.columns)); c.metric('Exact duplicate rows', int(df.duplicated().sum()))
         st.dataframe(df.head(100), width='stretch')
