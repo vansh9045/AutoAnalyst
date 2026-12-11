@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.streamlit/secrets.toml
+*.log
+.uv-cache/
+.test-tmp/
+pytest-cache-files-*/
+.env
+.env.*
+!.env.example
+.aws/
